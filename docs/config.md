@@ -97,13 +97,13 @@ verbose=useStartEnd=True:
 | commentPerReq  | 12  | 每次请求获取的**评论**数。在`getAll*Comments()`中使用。                                                                                        |
 | blogPerReq     | 12  | 每次请求获取的**动态**数。                                                                                                                |
 |                |     | 使用于`getLatestBlog`、`getRandomBlogs`、`searchBlogs`、`getAllChannelContents`、`getAllUserBlogs`、`getAllFavBlogs`、`getManageBlogs`。 |
-| channelsPerReq | 12  | 每次请求获取的**频道**数。使用于`getRecChanels()`、`getAllRecChannels()`。                                                                     |
-| msgPerReq      | 50  | 每次请求获取的**消息**数。使用于`getIM()`、`getChats()`、`getModeration()`。                                                                    |
+| channelsPerReq | 12  | 每次请求获取的**频道**数。使用于`getRecChannels`、`getAllRecChannels`。                                                                        |
+| msgPerReq      | 50  | 每次请求获取的**消息**数。使用于`getIM`、`getChats`、`getModeration`、`getCommentReplies`、`getMentions`。                                        |
 | videoPerReq    | 20  | 每次请求获取的**视频**数。使用于`getLatest/Popular/RandomVideos()`。                                                                          |
-| tagsPerReq     | 12  | 每次请求获取的**标签**数。在`getPopularTags()`中使用。                                                                                         |
-| seigaPerReq    | 20  | 每次请求获取的**静画**数。使用于`seiga.getRanked()`、`seiga.getByTags()`。                                                                     |
-| userPerReq     | 18  | 每次请求获取的**用户**数。使用于`getAllFollowers()`、`getAllFollowings()`、`getAllChannelMembers()`。                                           |
-| mediaPerReq    | 12  | 每次请求获取的**素材**数。 在`media.searchMedia()`中使用。                                                                                     |
+| tagsPerReq     | 12  | 每次请求获取的**标签**数。在`getPopularTags`中使用。                                                                                           |
+| seigaPerReq    | 20  | 每次请求获取的**静画**数。使用于`seiga.getRanked`、`seiga.getByTags`。                                                                         |
+| userPerReq     | 18  | 每次请求获取的**用户**数。使用于`getAllFollowers`、`getAllFollowings`、`getAllChannelMembers`、`getConversations`。                              |
+| mediaPerReq    | 12  | 每次请求获取的**素材**数。 在`media.searchMedia`中使用。                                                                                       |
 
 ### 1.3.1.7 *Path
 包含`savePath, indexPath, seigaPath, mediaPath, videoPath, chunkPath`。默认值均为`'.\\'`。

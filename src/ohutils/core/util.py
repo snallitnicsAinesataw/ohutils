@@ -285,7 +285,8 @@ def _raise_not_succ(jsoned, msg):
         raise err(msg)
 
 
-def _request(method: Literal['get', 'post', 'put', 'delete'], return_type: Literal['json', 'content', 'stream'],
+def _request(method: Literal['get', 'post', 'put', 'delete', 'patch'],
+             return_type: Literal['json', 'content', 'stream'],
              f_name: str, url: str, *, config: Config = None, data=None,
              is_long: bool = False, is_chat: bool = False, chat_token: str = None, stream: bool = False,
              files: dict = None, no_retry: bool = False, is_video: bool = False, is_form: bool = False,
@@ -346,6 +347,8 @@ def _request(method: Literal['get', 'post', 'put', 'delete'], return_type: Liter
                     resp = requests.put(url, timeout=timeout, headers=headers, json=data)
             elif method == 'delete':
                 resp = requests.delete(url, timeout=timeout, headers=headers, json=data)
+            elif method == 'patch':
+                resp = requests.patch(url, timeout=timeout, headers=headers, json=data)
             else:
                 raise ValueError('不支持的method: ' + method)
             resp.raise_for_status()
@@ -383,7 +386,8 @@ def _request(method: Literal['get', 'post', 'put', 'delete'], return_type: Liter
                     continue
                 # 4xx不重试
                 t_ = f"{e.response.status_code} error: {e.response.text}"
-                raise APIError(f"[{f_name}]{_c(_const._RED, t_, config)}")
+                logger.error(f"[{f_name}]{_c(_const._RED, t_, config)}")
+                raise APIError(t_)
         except (requests.RequestException, ValueError) as e:
             if attempt == retries - 1:
                 _raise_exhaust(retries, url, f_name, config)  # 耗尽，raise

@@ -30,8 +30,6 @@ class ChatClient(websocket.WebSocketApp):
                  ):
         """聊天室客户端。websocket.WebSocketApp的包装。
         通常不需直接实例化，而是使用connectChat()创建。如需直接使用，参数含义与connectChat()一致。"""
-        if token is None and not guest:
-            raise ValueError("非guest模式需要chat_token")
         self._url = f'wss://{config.chatAPIBase}ws?room={room}' + ('' if guest else f'&token={quote(token, safe="")}')
         self.ws = None
         self._token = token
@@ -77,9 +75,10 @@ class ChatClient(websocket.WebSocketApp):
                     self._pinged = True
                     self.send(json.dumps({'type': 'ping'}))  # 发送心跳包
 
-        threading.Thread(target=heartbeat, daemon=True).start()  # 启动新线程
+        thread = threading.Thread(target=heartbeat, daemon=True)
+        thread.start()  # 启动新线程
         if self._config.verbose:
-            logger.info(f"[ChatClient]connected to room '{self.room}'")
+            logger.info(f"[ChatClient]connected to room '{self.room}', heartbeat thread {thread.name} started")
 
     def _on_message(self, ws, msg: str):
         # 默认函数。
@@ -248,6 +247,8 @@ def connectChat(room: str = 'main', config: Config = None, *, threaded: bool = T
     """
     if config is None:
         config = getGlobalConfig()
+    if not config.token and not guest:
+        raise ValueError("非guest模式需要token")
     if guest:
         token = None
     else:

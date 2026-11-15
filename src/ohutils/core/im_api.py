@@ -85,18 +85,37 @@ def sendIM(receiver: int, msg: str, config: Config = None):
 
 
 @startEnd
-def getCommentReplies(offset: int = 0, num: int = 20, config: Config = None) -> list[dict]:
+def getCommentReplies(offset: int = 0, config: Config = None) -> list[dict]:
     """获取｢评论我的｣消息。需要token。"""
     if config is None:
         config = getGlobalConfig()
-    url = f'https://{config.APIBase}api/im/comment-replies?offset={offset}&num={num}&token={quote(config.token, safe="")}'
+    url = f'https://{config.APIBase}api/im/comment-replies?offset={offset}&num={config.msgPerReq}&token={quote(config.token, safe="")}'
     return _request('get', 'json', 'getCommentReplies', url, config=config)['data']['list']
 
 
 @startEnd
-def getMentions(offset: int = 0, num: int = 20, config: Config = None) -> list[dict]:
+def getMentions(offset: int = 0, config: Config = None) -> list[dict]:
     """获取｢@我的｣消息。需要token。"""
     if config is None:
         config = getGlobalConfig()
-    url = f'https://{config.APIBase}api/im/mentions?offset={offset}&num={num}&token={quote(config.token, safe="")}'
+    url = f'https://{config.APIBase}api/im/mentions?offset={offset}&num={config.msgPerReq}&token={quote(config.token, safe="")}'
     return _request('get', 'json', 'getMentions', url, config=config)['data']['list']
+
+
+@startEnd
+def readAllReplies(config: Config = None) -> dict:
+    """全部已读｢评论我的｣。需要token。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"{config.APIBase}/api/im/comment-replies/read-all/"
+    return _request('patch', 'json', 'readAllReplies', url, config=config, data={'token': config.token})
+
+
+@startEnd
+def getConversations(offset: int = 0, num: int = 12, config: Config = None) -> list[dict]:
+    """获取消息列表。需要token。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f'https://{config.APIBase}api/im/conversations?offset={offset}&num={num}' \
+          f'&if_time_desc={int(not config.ascending)}&token={quote(config.token, safe="")}'
+    return _request('get', 'json', 'getConversations', url, config=config)['data']['user_list']
