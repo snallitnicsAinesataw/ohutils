@@ -108,7 +108,7 @@ def readAllReplies(config: Config = None) -> dict:
     if config is None:
         config = getGlobalConfig()
     url = f"{config.APIBase}/api/im/comment-replies/read-all/"
-    return _request('patch', 'json', 'readAllReplies', url, config=config, data={'token': config.token})
+    return _request('patch', 'json', 'readAllReplies', url, config=config, data={'token': quote(config.token, safe="")})
 
 
 @startEnd
@@ -119,3 +119,12 @@ def getConversations(offset: int = 0, num: int = 12, config: Config = None) -> l
     url = f'https://{config.APIBase}api/im/conversations?offset={offset}&num={num}' \
           f'&if_time_desc={int(not config.ascending)}&token={quote(config.token, safe="")}'
     return _request('get', 'json', 'getConversations', url, config=config)['data']['user_list']
+
+
+@startEnd
+def withdrawMsg(msg_id: int, config: Config = None):
+    """撤回消息。需要token。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/im/messages/{msg_id}"
+    _request('delete', 'json', 'deleteMsg', url, config=config, data={'token': quote(config.token, safe="")})

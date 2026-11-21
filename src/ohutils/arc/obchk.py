@@ -8,6 +8,7 @@ from typing import Union, Optional
 import os
 import time
 
+__all__ = ['buildChunk', 'loadChunk', 'BlogChunk']
 
 class BlogChunk:
     def __init__(self, fp: str, flags: int, start: int, end: int, bias: int, config: Config):

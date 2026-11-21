@@ -15,6 +15,7 @@ import os
 import hashlib
 from datetime import datetime
 _T = TypeVar('_T')
+__all__ = ['saveBlog', 'loadBlog', 'loadBlogBytes', 'verifyObarc', 'mergeComments']
 
 
 def _parseComment(c_type: Literal['blog', 'video', 'seiga'], version: int, data: bytes, offset: int) -> tuple[Comment, int]:

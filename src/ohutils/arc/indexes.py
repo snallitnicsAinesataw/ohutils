@@ -6,6 +6,11 @@ from ..core.util import getVersion, flattenComments, logger
 from .obarc import loadBlog
 from ..core.config import Config, getGlobalConfig
 
+__all__ = ['loadBlogIndex', 'buildBlogIndex',
+           'buildUserCommentIdx', 'loadUserCommentIdx',
+           'buildOBCCommentIdx', 'loadOBCCommentIdx',
+           'buildAllIndexes']
+
 
 def loadBlogIndex(config: Config = None) -> dict:
     if config is None:

@@ -140,6 +140,8 @@ class VideoSnapshots:
         return ve
 
     def head(self, layer: int = 0) -> VideoEntry:
+        if layer < 0:
+            raise ValueError
         return self._spec(min(layer, self._s_num - 1))
 
     def all(self) -> list[VideoEntry]:

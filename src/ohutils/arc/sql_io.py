@@ -9,6 +9,9 @@ from dataclasses import asdict, dataclass
 from enum import IntEnum
 from contextlib import contextmanager
 
+__all__ = ['user2DB', 'blog2DB', 'comments2DB', 'commentRaw2DB', 'following2DB', 'seiga2DB', 'collection2DB', 'video2DB',
+           'media2DB', 'channel2DB', 'channelPin2DB', 'channelNotice2DB', 'channelSection2DB', 'danmaku2DB', 'auto2DB',
+           'loadTable', 'writeSQL', 'writeSQLA', 'readData', 'init']
 
 class _MT(IntEnum):
     # 因为记不住。

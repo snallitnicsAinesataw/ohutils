@@ -3,6 +3,7 @@ from .config import Config, getGlobalConfig
 from typing import Callable
 from getpass import getpass
 from urllib.parse import quote
+__all__ = ['login', 'loginAndSetToken', 'checkin', 'resetPassword', 'register']
 
 
 @startEnd(is_auth=True)
