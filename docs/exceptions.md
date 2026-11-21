@@ -49,6 +49,7 @@ API异常。均来自`_request()`。子异常：
 | `DanmakuIDError`                 | 错误的弹幕ID                  |                                                 |
 | `CIDError`                       | 错误的频道ID                  |                                                 |
 | `NotReviewerError`               | 不是审核                     |                                                 |
+| `BeBlockedError`                 | 被拉黑                      |                                                 |
 | `InvalidFollowingUIDError`       | 非法的关注对象                  |                                                 |
 | `TooManyFollowingsError`         | 关注数大于888人                |                                                 |
 | `InvalidTokenError`              | 非法token                  |                                                 |

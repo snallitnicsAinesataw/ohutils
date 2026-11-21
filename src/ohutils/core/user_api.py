@@ -183,6 +183,48 @@ def getProfile(config: Config = None) -> dict:
     """获取指定token的信息。需要token。"""
     if config is None:
         config = getGlobalConfig()
-    url = f"https://api.ottohub.cn/api/profile?token={quote(config.token, safe='')}"
+    url = f"https://{config.APIBase}api/profile?token={quote(config.token, safe='')}"
     return _request('get', 'json', 'getProfile', url, config=config)['data']
+
+
+@startEnd
+def blockUser(uid: int, reason: str = None, visible: bool = True, config: Config = None) -> dict:
+    """拉黑指定uid。需要token。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/block/"
+    data = {"token": config.token,
+            "blocked_id": uid, "reason": reason or '', "reason_visible": int(visible)}
+    return _request('post', 'json', 'blockUser', url, config=config, data=data)['data']
+
+
+@startEnd
+def unblockUser(uid: int, config: Config = None) -> None:
+    """取消拉黑指定uid。需要token。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/block/{uid}"
+    data = {"token": config.token}
+    _request('delete', 'json', 'unblockUser', url, config=config, data=data)
+
+
+@startEnd
+def getBlockStatus(uid: int, config: Config = None) -> dict:
+    """获取拉黑信息。需要token。
+    {target_user_id: int, i_blocked: bool, he_blocked: bool, mutual_block: bool, any_block: bool, my_reason: str,
+    his_reason: str, his_reason_visible: bool}"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/block/status/{uid}?token={quote(config.token, safe='')}"
+    return _request('get', 'json', 'getBlockStatus', url, config=config)['data']
+
+
+@startEnd
+def getFollowStatus(uid: int, config: Config = None) -> int:
+    """获取关注信息。需要token。返回ohutils.STAT_*。"""
+    if config is None:
+        config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/following/status/{uid}?token={quote(config.token, safe='')}"
+    return _request('get', 'json', 'getFollowStatus', url, config=config)['follow_status']
+
 

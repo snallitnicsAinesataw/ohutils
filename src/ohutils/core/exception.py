@@ -305,7 +305,7 @@ class APINotFoundError(APIError):
 
 class GoreNotAllowedError(APIError):
     """不允许请求is_gore=1内容"""
-    pass  # ｢仅对允许观看此类内容的用户可见｣又是什么话。那谁能看？
+    pass
 
 
 class InvalidModuleError(APIError):
@@ -320,6 +320,11 @@ class DurationDetectionError(OttoBaseException):
 
 class VerificationError(OttoBaseException):
     """校验时失败"""
+    pass
+
+
+class BeBlockedError(APIError):
+    """被拉黑"""
     pass
 
 
@@ -392,4 +397,5 @@ _mappings = {
     'Not found': APINotFoundError,
     'gore_not_allowed': GoreNotAllowedError,
     'error_module': InvalidModuleError,
+    'blocked': BeBlockedError,
 }
