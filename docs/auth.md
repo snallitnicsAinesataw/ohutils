@@ -12,7 +12,7 @@
    - `password` -> 密码。
    - *可选* `config` -> Config对象。不提供则使用全局配置或`useConfig(...)`设定的配置。
  - **返回**: `{uid: str, token, avatar_url, cover_url, cover_h_url, cover_v_url, if_today_first_login, email, is_audit, is_admin}`。
- - **注意**: `useStartEnd`**此时无效**(固定为`False`)，以防止日志泄露账号密码。
+ - **注意**: `useStartEnd`**此时无效**。
 
 ## 2.2.2 loginAndSetToken() 🔑
 `loginAndSetToken(uid_email: str, password: str, config: Config = None) -> None`
@@ -38,7 +38,7 @@
    - `new_pswd` -> 密码。
    - *可选* `config` -> Config对象。不提供则使用全局配置或`useConfig(...)`设定的配置。
    - *可选* `verify_code_: (None) -> int` -> 因为无法获取验证码，所以需要它来返回验证码。默认为`getpass('[resetPassword]input verification code: ')`。
- - **注意**: `useStartEnd`**此时无效**(固定为`False`)，以防止日志泄露账号密码。
+ - **注意**: `useStartEnd`**此时无效**。
 
 ## 2.2.5 register() 🔓❓
 `register(e_mail: str, pswd: str, config: Config = None, *, verify_code_ = None) -> dict`
@@ -51,4 +51,4 @@
    - *可选* `config` -> Config对象。不提供则使用全局配置或`useConfig(...)`设定的配置。
    - *可选* `verify_code_: (None) -> int` -> 因为无法获取验证码，所以需要它来返回验证码。默认为`getpass('[register]input verification code: ')`。**若需覆盖**，确保函数返回`int`类型，且不需要传参。
  - **返回格式未确认**。
- - **注意**: `useStartEnd`**此时无效**(固定为`False`)，以防止日志泄露账号密码。
+ - **注意**: `useStartEnd`**此时无效**。

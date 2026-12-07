@@ -6,10 +6,8 @@ from urllib.parse import quote
 __all__ = ['login', 'loginAndSetToken', 'checkin', 'resetPassword', 'register']
 
 
-@startEnd(is_auth=True)
 def login(uid_email: str, password: str, config: Config = None) -> dict:
-    """登录。
-    useStartEnd此时无效(固定为False)，以防止日志泄露账号密码。"""
+    """登录。"""
     if config is None:
         config = getGlobalConfig()
     url = f"https://{config.APIBase}api/auth/login/"
@@ -33,13 +31,12 @@ def checkin(config: Config = None) -> bool:
     return {'yes': True, 'no': False}[res]
 
 
-@startEnd(is_auth=True)
 def resetPassword(e_mail: str, new_pswd: str, config: Config = None, *, verify_code_: Callable[[None], int] = None):
     """更改密码。
     因为无法获取验证码，所以需要一个函数(verify_code_)来返回验证码。
     默认为getpass('[resetPassword]input verification code: ')。
     此函数会等待verify_code_返回结果再继续。
-    useStartEnd此时无效(固定为False)，以防止日志泄露账号密码。"""
+    useStartEnd此时无效。"""
     if verify_code_ is None:
         verify_code_ = lambda: getpass('[resetPassword]input verification code: ')
     if config is None:
@@ -54,19 +51,17 @@ def resetPassword(e_mail: str, new_pswd: str, config: Config = None, *, verify_c
     _request('post', 'json', 'resetPassword', url, config=config, data=data)
 
 
-@startEnd(is_auth=True)
 def register(e_mail: str, pswd: str, config: Config = None, *, verify_code_: Callable[[None], int] = None):
     """注册新OTTOHub账号。
     因为无法获取验证码，所以需要一个函数(verify_code_)来返回验证码。
     默认为getpass('[register]input verification code: ')。
     此函数会等待verify_code_返回结果再继续。
-    useStartEnd此时无效(固定为False)，以防止日志泄露账号密码。"""
+    useStartEnd此时无效。"""
     if verify_code_ is None:
         verify_code_ = lambda: getpass('[register]input verification code: ')
     if config is None:
         config = getGlobalConfig()
     url = f"https://{config.APIBase}api/auth/register/"
-
     url2 = f"https://{config.APIBase}api/auth/register/verification-code/"
     _request('post', 'json', 'register', url2, config=config, data={'email': e_mail})  # 发送验证码
 

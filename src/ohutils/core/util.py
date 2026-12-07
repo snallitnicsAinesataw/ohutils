@@ -160,59 +160,52 @@ def _c(color: str, str_, c: Config):
     return color + str(str_) + _const._CLEAR if c.richLog else str_
 
 
-def startEnd(func_=None, *, is_auth: bool = False):
+def startEnd(func):
     """装饰器。"""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        # 获取参数绑定
+        sig = inspect.signature(func)
+        bound_args = sig.bind(*args, **kwargs)
+        bound_args.apply_defaults()
 
-    def deco(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            # 获取参数绑定
-            sig = inspect.signature(func)
-            bound_args = sig.bind(*args, **kwargs)
-            bound_args.apply_defaults()
+        # 格式化参数为 {key=value} 形式
+        params = bound_args.arguments
+        config = params.get('config') or getGlobalConfig()
+        # print('****debug: verbose =',config.verbose)
 
-            # 格式化参数为 {key=value} 形式
-            params = bound_args.arguments
-            config = params.get('config') or getGlobalConfig()
-            # print('****debug: verbose =',config.verbose)
+        if not config.useStartEnd:
+            try:
+                result = func(*args, **kwargs)
+                return result
+            except Exception:
+                raise
 
-            if not config.useStartEnd or is_auth:
-                try:
-                    result = func(*args, **kwargs)
-                    return result
-                except Exception:
-                    raise
-
+        else:
+            if config.verbose:
+                args_str = ', '.join([f"{k}={v}" for k, v in params.items()]).replace('\n', '\\n')
+                cutted = args_str[:25]
+                t_ = f"with args {cutted}{'...' if cutted != args_str else ''}"
+                logger.debug(f"[{func.__name__}]start {_c(_const._GRAY, t_, config)}")
             else:
+                logger.debug(f"[{func.__name__}]start")
+            try:
+                result = func(*args, **kwargs)
                 if config.verbose:
-                    args_str = ', '.join([f"{k}={v}" for k, v in params.items()]).replace('\n', '\\n')
-                    cutted = args_str[:25]
-                    t_ = f"with args {cutted}{'...' if cutted != args_str else ''}"
-                    logger.debug(f"[{func.__name__}]start {_c(_const._GRAY, t_, config)}")
+                    result_str = str(result).replace('\n', '\\n')
+                    cutted = result_str[:25]
+                    t_ = f"with return {cutted}{'...' if result_str != cutted else ''}"
+                    logger.debug(f"[{func.__name__}]end {_c(_const._GRAY, t_, config)}")
                 else:
-                    logger.debug(f"[{func.__name__}]start")
-                try:
-                    result = func(*args, **kwargs)
-                    if config.verbose:
-                        result_str = str(result).replace('\n', '\\n')
-                        cutted = result_str[:25]
-                        t_ = f"with return {cutted}{'...' if result_str != cutted else ''}"
-                        logger.debug(f"[{func.__name__}]end {_c(_const._GRAY, t_, config)}")
-                    else:
-                        logger.debug(f"[{func.__name__}]end")
-                    return result
-                except Exception:
-                    if config.verbose:
-                        exc_type, exc_value, _ = sys.exc_info()
-                        t_ = f"with exception {exc_type.__name__}({exc_value})"
-                        logger.debug(f"[{func.__name__}]end {_c(_const._RED, t_, config)}")
-                    raise
-
-        return wrapper
-
-    if func_ is None:
-        return deco
-    return deco(func_)
+                    logger.debug(f"[{func.__name__}]end")
+                return result
+            except Exception:
+                if config.verbose:
+                    exc_type, exc_value, _ = sys.exc_info()
+                    t_ = f"with exception {exc_type.__name__}({exc_value})"
+                    logger.debug(f"[{func.__name__}]end {_c(_const._RED, t_, config)}")
+                raise
+    return wrapper
 
 
 def genKey(pswd: bytes, salt: bytes = None) -> tuple[bytes, bytes]:
