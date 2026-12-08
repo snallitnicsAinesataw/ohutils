@@ -328,6 +328,11 @@ class BeBlockedError(APIError):
     pass
 
 
+class PasswordNotAllowedError(APIError):
+    """不允许密码登录"""
+    pass
+
+
 _mappings = {
     'missing_argument': MissingArgumentError,
     'system_error': ServerError,
@@ -398,4 +403,5 @@ _mappings = {
     'gore_not_allowed': GoreNotAllowedError,
     'error_module': InvalidModuleError,
     'blocked': BeBlockedError,
+    'password_login_disabled': PasswordNotAllowedError,
 }

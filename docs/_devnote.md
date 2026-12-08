@@ -17,6 +17,7 @@
  - 在_request里加上了对error_details的处理。
  - connectChat()输入除main以外的房间名会在连上之后扔一个0x08(goodbye)帧把你踢了。
  - sendDanmaku()允许未审核的vid，sendVideoComment()不可。
- - 
+ - 使用未在频道里的token发布指定channel动态抛NotChannelMemberError。这正常，但是记一下。
+ - "channel_id":507,"channel_only_visible":1
  - `salt=0x73616c74`
  - 

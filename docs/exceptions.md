@@ -88,4 +88,5 @@ API异常。均来自`_request()`。子异常：
 | `NotInCollectionError`           | 请求的对象不在合集中               |                                                 |
 | `APINotFoundError`               | API不存在                   |                                                 |
 | `GoreNotAllowedError`            | 不允许请求is_gore=1内容         |                                                 |
+| `PasswordNotAllowedError`        | 不允许使用密码登录                |                                                 |
 | `InvalidModuleError`             | 错误的`?module=...`参数。      | 此错误不应该发生。（旧格式(指`?module=...&action=...`)API遗留物） |

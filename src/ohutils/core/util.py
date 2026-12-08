@@ -453,7 +453,7 @@ def appSim(config: Config = None):
     original = config
     sim_config = config.copy()
     sim_config.headers = config.headers.copy()
-    sim_config.headers['User-Agent'] = 'Dart/3.12 (dart:io)'
+    sim_config.headers['User-Agent'] = 'OTTOhub/1.0.0'
     sim_config.alwaysUseToken = True
 
     ic = _getIConfig()
