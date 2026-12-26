@@ -26,7 +26,7 @@
 ## 2.1.3 getChats() 🔓
 `getChats(config: Config = None) -> dict`
 
-获取聊天室消息和公告。在`config.alwaysUseToken=True`时，会发送请求以获得`chat_token`。
+获取聊天室消息和公告。在`config.forceToken=True`时，会发送请求以获得`chat_token`。
 
  - **参数**: *可选* `config` -> Config对象。
  - **返回**: 字典。

@@ -17,8 +17,7 @@ def getMediaDetail(m_id: int, config: Config = None) -> dict:
 def searchMedia(term: str, offset: int = 0, m_type: str = None, tags: list[str] = None,
                 id_asc: bool = False, size_asc: bool = True, spec_uid: int = None,
                 size_min: int = None, size_max: int = None, config: Config = None) -> dict:
-    """搜索素材。
-    m_type支持的常量: ohutils.MT_*"""
+    """搜索素材。"""
     if config is None:
         config = getGlobalConfig()
     if tags is None:

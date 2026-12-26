@@ -16,15 +16,15 @@ ohutils的通用配置类，用于管理所有可配置项。为dataclass。各�
 
 API 基础地址。一般不用改。**若覆盖，在最后加上**`/`。如`cfg.APIBase='example-proxy.com/ottohub/'` 。
 
-### 1.3.1.2 token, alwaysUseToken
+### 1.3.1.2 token, forceToken
 `token: str = field(default_factory=str, repr=False)`
-`alwaysUseToken: bool = False`
+`forceToken: bool = False`
 
 `token` -> 访问令牌。需要`token`的API(带有🔑标记)会使用。调用`auth_api.login()`(见2.2.1) 可以获取；调用`auth_api.loginAndSetToken()`(见2.2.2) 自动更新全局`token`。
 
 **注意：**`token`**不要转义最后的等号至**`%3d` **，内部会quote。**
 
-`alwaysUseToken`强制在每个请求中加入`token`参数。
+`forceToken`强制在每个请求中加入`token`参数。
 
 
 ### 1.3.1.3 policy
@@ -257,7 +257,7 @@ assert cfg.timeout == 30
 import ohutils
 
 cfg1 = ohutils.Config()
-cfg2 = ohutils.Config(alwaysUseToken=True)
+cfg2 = ohutils.Config(forceToken=True)
 cfg3 = ohutils.Config(verbose=True)
 ohutils.setGlobalConfig(cfg1)
 

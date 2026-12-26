@@ -27,7 +27,7 @@ class Config:
         'Connection': 'keep-alive'
     }, compare=False)
     token: str = field(default_factory=str, repr=False)
-    alwaysUseToken: bool = False
+    forceToken: bool = False
 
     timeout: int = 10
     longTimeout: int = 120
@@ -106,7 +106,9 @@ class Config:
 
     def copy(self):
         """复制配置。"""
-        return replace(self)
+        new = replace(self)
+        new.headers = self.headers.copy()
+        return new
 
 
 _DEFAULT_CONFIG = _IConfig()

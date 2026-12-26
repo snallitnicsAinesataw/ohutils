@@ -92,7 +92,7 @@ def findLatestUser(max_n: int = 10 ** 6, min_n: int = 0, config: Config = None) 
     """通过二分法寻找最后注册的uid。min_n、max_n分别为二分下、上界。"""
     died = [122, 343, 891, 1947, 5365, 5862, 6361, 6496, 6760, 7856, 8664, 8958, 9733, 10414, 10417, 12801, 13488,
             15689, 17152, 19215, 19325, 20081, 20260, 22522, 23188, 23596,  # 数据来自28Ciry(ob53116)
-            24721, 24843]
+            24721, 24843, 21795]
     if config is None:
         config = getGlobalConfig()
     lo, hi = min_n, max_n
@@ -119,7 +119,7 @@ def isAudit(config: Config = None) -> bool:
 @startEnd
 def getAllFollowers(uid: int, config: Config = None) -> list[dict]:
     """递归获取指定uid的所有粉丝。
-    使用alwaysUseToken可以获取token对应用户与粉丝之间的关系(follow_status)，否则均为ohutils.STAT_UNKNOWN (-1)."""
+    使用forceToken可以获取token对应用户与粉丝之间的关系(follow_status)，否则均为ohutils.STAT_UNKNOWN (-1)."""
     if config is None:
         config = getGlobalConfig()
     all_ = _recur_request('getAllFollowers',
@@ -133,7 +133,7 @@ def getAllFollowers(uid: int, config: Config = None) -> list[dict]:
 @startEnd
 def getAllFollowings(uid: int, config: Config = None) -> list[dict]:
     """递归获取指定uid的所有关注用户。
-    使用alwaysUseToken可以获取token对应用户与关注用户之间的关系(follow_status)，否则均为ohutils.STAT_UNKNOWN (-1)."""
+    使用forceToken可以获取token对应用户与关注用户之间的关系(follow_status)，否则均为ohutils.STAT_UNKNOWN (-1)."""
     if config is None:
         config = getGlobalConfig()
     all_ = _recur_request('getAllFollowings',

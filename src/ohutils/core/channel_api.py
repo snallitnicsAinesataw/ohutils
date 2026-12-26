@@ -148,6 +148,7 @@ def createChannel(name: str, disp_name: str, desc: str = None, permission: int =
     permission支持的常量：ohutils.PERM_*"""
     if config is None:
         config = getGlobalConfig()
+    url = f"https://{config.APIBase}api/channel/create/"
     data = {"token": config.token,
             "channel_name": name, "channel_title": disp_name,
             "description": desc or '', "join_permission": permission, 'cover_url': cover_url or ''}

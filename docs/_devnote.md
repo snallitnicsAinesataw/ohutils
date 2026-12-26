@@ -1,7 +1,7 @@
  - seiga -> 静画
  - collection -> 合集
  - blog -> 动态 (n.)
- - request.is_chat=True <=> 禁alwaysUseToken 
+ - request.is_chat=True <=> 禁forceToken 
  - window.fetch = function(...args) {console.log('fetch request:', args)}; 
  - 使用channel_only时，即使动态存在，未登录/不在频道内 会返回BIDError。
  - 强行指定 未加入的频道id 发布 会自动 加入 并 订阅: 
@@ -19,5 +19,27 @@
  - sendDanmaku()允许未审核的vid，sendVideoComment()不可。
  - 使用未在频道里的token发布指定channel动态抛NotChannelMemberError。这正常，但是记一下。
  - "channel_id":507,"channel_only_visible":1
+ - missing_argument: `缺少必要参数`,
+    error_token: `无效的登录凭证`,
+    content_too_long: `评论内容过长`,
+    content_too_short: `评论内容过短`,
+    error_type: `参数类型错误`,
+    error_vid: `无效的视频ID`,
+    error_bid: `无效的动态ID`,
+    error_vcid: `无效的视频评论ID`,
+    error_bcid: `无效的动态评论ID`,
+    error_parent_vcid: `无效的评论ID`,
+    error_parent_bcid: `无效的评论ID`,
+    error_parent: `不支持多层回复`,
+    warn: `评论包含敏感内容，已送审`,
+    blocked: `已被相关用户拉黑`,
+    no_permission: `无权删除该评论`,
+    too_many_requests: `评论过于频繁，请稍后再试`,
+    already_pinned: `该评论已置顶`,
+    pin_not_found: `该评论未置顶`,
+    pin_limit_reached: `置顶数量已达上限`,
+    not_root_comment: `仅允许置顶根评论`,
+    system_error: `系统错误，请稍后重试`
+ - 
  - `salt=0x73616c74`
  - 

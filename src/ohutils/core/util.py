@@ -1,6 +1,6 @@
 from __future__ import annotations
 import random
-from dataclasses import dataclass, field, fields, asdict
+from dataclasses import dataclass, field, fields, asdict, replace
 from datetime import datetime
 from typing import TypeVar, Generic, List, Union, Literal, Callable, Optional, Generator
 import inspect
@@ -14,6 +14,7 @@ from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.exceptions import InvalidTag
+from requests.structures import CaseInsensitiveDict
 from .config import Config, getGlobalConfig, setGlobalConfig, _getIConfig
 from contextlib import contextmanager
 from .exception import APIError, _mappings, MethodNotAllowed, ExhaustedRetriesError
@@ -278,20 +279,24 @@ def _raise_not_succ(jsoned, msg):
         raise err(msg)
 
 
-def _request(method: Literal['get', 'post', 'put', 'delete', 'patch'],
-             return_type: Literal['json', 'content', 'stream'],
+def _request(method: Literal['get', 'post', 'put', 'delete', 'patch', 'head'],
+             return_type: Literal['json', 'content', 'stream', 'header'],
              f_name: str, url: str, *, config: Config = None, data=None,
              is_long: bool = False, is_chat: bool = False, chat_token: str = None, stream: bool = False,
              files: dict = None, no_retry: bool = False, is_video: bool = False, is_form: bool = False,
-             content_type: str = None
-             ) -> Union[dict, bytes, Response]:
+             content_type: str = None, extra_header: dict = None,
+             ) -> Union[dict, bytes, Response, CaseInsensitiveDict]:
+    """CaseInsensitiveDict[str]: 仅method=head
+    Response: 仅stream=True或return_type='stream'
+    bytes: 仅return_type='content'
+    is_video会给header加Range: 0-，若extra_header有就别is_video=True"""
     if config is None:
         config = getGlobalConfig()
     retries = 1 if no_retry else config.retries
     method, return_type = method.lower(), return_type.lower()
     timeout = config.longTimeout if is_long else config.timeout
 
-    if config.alwaysUseToken and not is_chat:
+    if config.forceToken and not is_chat:
         # is_chat=True时此配置无效
         parsed = urlparse(url)
         query: dict[str, list[str]] = parse_qs(parsed.query)  # noqa, PyCharm别扯
@@ -315,6 +320,8 @@ def _request(method: Literal['get', 'post', 'put', 'delete', 'patch'],
 
             headers = dict(config.headers)
             headers.setdefault('User-Agent', 'OHUtils/' + _const._version)  # 水印，大概
+            if extra_header is not None:
+                headers |= extra_header
             if is_video:
                 headers['Range'] = 'bytes=0-'
             if chat_token is not None:
@@ -342,6 +349,8 @@ def _request(method: Literal['get', 'post', 'put', 'delete', 'patch'],
                 resp = requests.delete(url, timeout=timeout, headers=headers, json=data)
             elif method == 'patch':
                 resp = requests.patch(url, timeout=timeout, headers=headers, json=data)
+            elif method == 'head':
+                resp = requests.head(url, timeout=timeout, headers=headers)
             else:
                 raise ValueError('不支持的method: ' + method)
             resp.raise_for_status()
@@ -358,6 +367,8 @@ def _request(method: Literal['get', 'post', 'put', 'delete', 'patch'],
                 return jsoned
             elif return_type == 'content':
                 return resp.content
+            elif return_type == 'header' or method == 'head':
+                return resp.headers
 
         except requests.HTTPError as e:
             # 发生HTTP错误
@@ -395,13 +406,13 @@ def flattenComments(cmt: list[Comment[_T]]) -> list[Comment[_T]]:
     """将评论树展平，清空replies。"""
     res = []
     for c in cmt:
-        res.append(c)
+        c_copy = replace(c, replies=[])
+        res.append(c_copy)
         if c.replies:
             flat = flattenComments(c.replies)
             for rc in flat:
                 rc.parent_cid = c.cid
             res.extend(flat)
-        c.replies = []
     return res
 
 
@@ -442,28 +453,6 @@ def mergeBlogEntry(old: BlogEntry, new: BlogEntry) -> BlogEntry:
         attached_vid=old.attached_vid or new.attached_vid,
         flags=(old.flags | new.flags) & (_const.F_GORE | _const.F_FORWARD_DIED | _const.F_MANUAL)
     )
-
-
-@contextmanager
-def appSim(config: Config = None):
-    """模拟由STCaoMei(ou5558)开发的OTTOHub App。不能嵌套。"""
-    if config is None:
-        config = getGlobalConfig()
-
-    original = config
-    sim_config = config.copy()
-    sim_config.headers = config.headers.copy()
-    sim_config.headers['User-Agent'] = 'OTTOhub/1.0.0'
-    sim_config.alwaysUseToken = True
-
-    ic = _getIConfig()
-    setGlobalConfig(sim_config)
-    ic.config_occupied = True
-    try:
-        yield sim_config
-    finally:
-        ic.config_occupied = False
-        setGlobalConfig(original)
 
 
 @contextmanager

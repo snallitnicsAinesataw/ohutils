@@ -8,7 +8,7 @@ from .core.util import (
     dict2BlogComment, getVersion,
     flattenComments, foldComments,
     mergeBlogEntry,
-    appSim, useConfig,
+    useConfig,
 )
 from .core.config import Config, setGlobalConfig, getGlobalConfig
 from .core.config import getGlobalConfig as gc

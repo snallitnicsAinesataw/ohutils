@@ -56,8 +56,7 @@ _MAP = {
         seiga INTEGER, media INTEGER, follow INTEGER, fan INTEGER, arc_ts INTEGER''', 'uid'),
     _MT.BLOG: ('oh_blog_v1', '''bid INTEGER PRIMARY KEY NOT NULL, uid INTEGER, pub_ts INTEGER, arc_ts INTEGER,
         channel INTEGER, like_count INTEGER, fav_count INTEGER, view_count INTEGER, attached_vid INTEGER, copyright_type INTEGER,
-        blog_type INTEGER, comment_count INTEGER, title TEXT, content TEXT, tags TEXT, gore INTEGER, forward_bid INTEGER,
-        forward_died INTEGER''', 'bid'),
+        blog_type INTEGER, comment_count INTEGER, title TEXT, content TEXT, tags TEXT, flags INTEGER, forward_bid INTEGER''', 'bid'),
     _MT.OBC: ('oh_obc_v1', '''bcid INTEGER PRIMARY KEY NOT NULL, bid INTEGER, uid INTEGER, parent_bcid INTEGER DEFAULT 0,
         pub_ts INTEGER, arc_ts INTEGER, content TEXT, reply_count INTEGER DEFAULT 0, pin_order INTEGER DEFAULT 0''',
               'bcid'),
@@ -117,14 +116,14 @@ _MAP_USER = {'uid': ('uid', int), 'username': ('name', None), 'intro': ('intro',
              'honour': ('honour', None), 'experience': ('exp', int), 'video_num': ('video', int),
              'blog_num': ('blog', int), 'seiga_num': ('seiga', int), 'media_num': ('media', int),
              'followings_count': ('follow', int), 'fans_count': ('fan', int)}
-# _MAP_BLOG_API特殊处理forward_died。
+# _MAP_BLOG_API特殊处理forward_died，is_gore。
 _MAP_BLOG_API = {'bid': ('bid', int), 'uid': ('uid', int), 'time': ('pub_ts', parseTime),
                  'like_count': ('like_count', int),
                  'favorite_count': ('fav_count', int), 'view_count': ('view_count', int),
                  'attached_vid': ('attached_vid', int),
                  'copyright_type': ('copyright_type', int), 'blog_type': ('blog_type', int),
                  'comment_count': ('comment_count', int), 'title': ('title', None), 'content': ('content', None),
-                 'is_gore': ('gore', int), 'tag': ('tags', _tag_factory), 'channel_id': ('channel', int),
+                 'tag': ('tags', _tag_factory), 'channel_id': ('channel', int),
                  'forward_bid': ('forward_bid', None)}
 # _MAP_OBC_API特殊处理bid, API不返回。
 _MAP_OBC_API = {'bcid': ('bcid', int), 'uid': ('uid', int), 'parent_bcid': ('parent_bcid', int),
@@ -241,21 +240,24 @@ def user2DB(data: dict, config: Config = None, **_) -> tuple[_SQLBatch]:
     return _SQLBatch(_MT.USER, [mapped]),
 
 
-def blog2DB(data: Union[dict, BlogEntry], **_) -> tuple[_SQLBatch]:
-    """映射getBlogDetail(...)和BlogEntry的字段至oh_blog。"""
+def blog2DB(data: Union[dict, BlogEntry], **_) -> tuple[_SQLBatch, ...]:
+    """映射getBlogDetail(...)和BlogEntry的字段至oh_blog。
+    带有评论的BlogEntry会转为oh_obc。"""
     if isinstance(data, BlogEntry):
         data = data.toDictShallow()
         mapped = _process(data, _MT.M_BLOG_ENTRY)  # 4
-        mapped['forward_died'] = data.flags & F_FORWARD_DIED
-        mapped['gore'] = data.flags & F_GORE
-        mapped['comment_count'] = len(flattenComments(data['comments']))
+        mapped['flags'] = data['flags']
+        cmt = flattenComments(data['comments'])
+        mapped['comment_count'] = len(cmt)
+        return _SQLBatch(_MT.BLOG, [mapped]), *comments2DB(data=cmt, from_id=data['bid'])
     else:
         mapped = _process(data, _MT.BLOG)  # 2
         mapped['arc_ts'] = int(time())  # 使用当前时间代替
         forward = data['forward']
         if forward is not None:
-            mapped['forward_died'] = forward.get('is_unavailable')
-    return _SQLBatch(_MT.BLOG, [mapped]),
+            mapped['flags'] = forward.get('is_unavailable') * F_FORWARD_DIED
+        mapped['flags'] |= data.get('is_gore', 0) * F_GORE
+        return _SQLBatch(_MT.BLOG, [mapped]),
 
 
 def commentRaw2DB(data: list[dict], from_id: int = 0, **_) -> tuple[_SQLBatch]:
@@ -520,11 +522,11 @@ def loadTable(config: Config = None) -> Generator[sqlite3.Connection, None, None
         conn.close()
 
 
-def _writeData(sql_type: _MT, data: dict, conn: sqlite3.Connection, no_update: bool = False):
+def _writeData(sql_type: _MT, data: dict, conn: sqlite3.Connection, update: bool = True, commit: bool = True):
     cur = conn.cursor()
     keys = data.keys()
     table_name, _, prim_key = _MAP[sql_type]
-    if no_update:
+    if not update:
         cur.execute(
             f"INSERT OR IGNORE INTO {table_name} ({', '.join(keys)}) VALUES ({', '.join('?' * len(keys))})",
             tuple(data.values())
@@ -536,24 +538,19 @@ def _writeData(sql_type: _MT, data: dict, conn: sqlite3.Connection, no_update: b
             f"INSERT INTO {table_name} ({', '.join(keys)}) VALUES ({', '.join('?' * len(keys))}) {conflict}",
             tuple(data.values())
         )
-    conn.commit()
+    if commit:
+        conn.commit()
 
 
-def writeSQL(batches: tuple[_SQLBatch, ...], no_update: bool = False, config: Config = None):
-    """批量写入数据库。接收来自*2DB的值。"""
-    if config is None:
-        config = getGlobalConfig()
-    conn = sqlite3.connect(os.path.join(config.indexPath, config.SQLName))
-    cur = conn.cursor()
+def writeSQL(batches: tuple[_SQLBatch, ...], conn: sqlite3.Connection, update: bool = True, commit: bool = True):
+    """批量写入数据库。接收来自*2DB的值。
+    commit=False时不会提交修改。"""
     for sql_ in batches:
         sql_type, sql_dicts = sql_.sql_type, sql_.data
         if sql_type == 0:
             continue
-        table_name, table_def, _ = _MAP[sql_type]
-        cur.execute(f'CREATE TABLE IF NOT EXISTS {table_name} ({table_def})')
         for row in sql_dicts:
-            _writeData(sql_type, row, conn, no_update)
-    conn.close()
+            _writeData(sql_type, row, conn, update=update, commit=commit)
 
 
 def readData(sql_type: int, conn: sqlite3.Connection, fields: list = None, **kwargs) -> list:
@@ -599,9 +596,10 @@ def init(config: Config = None):
     conn.close()
 
 
-def writeSQLA(*items, no_update: bool = False, config: Config = None, **kwargs):
-    """批量写入数据库，自动判断类型。其实是for i in items: writeSQL(auto2DB(i))的缩略形式。
+def writeSQLA(*items, update: bool = True, commit: bool = True, config: Config = None, conn: sqlite3.Connection, **kwargs):
+    """批量写入数据库，自动判断类型。必须传递conn参数。
     !!来自不同动态、视频、静画的评论分开调用!!  (评论的from_id不同会混)
+    commit=False时不会提交修改。
 
     kwargs:
     main_uid: (仅following)关注者uid。
@@ -619,7 +617,7 @@ def writeSQLA(*items, no_update: bool = False, config: Config = None, **kwargs):
 
     for i, data in enumerate(items):
         try:
-            writeSQL(auto2DB(data, **kwargs), no_update=no_update, config=config)
+            writeSQL(auto2DB(data, **kwargs), update=update, conn=conn, commit=False)
         except ValueError:
             t_ = f"item #{i} unrecognized: {type(data)}"
             if isinstance(data, list):
@@ -627,3 +625,12 @@ def writeSQLA(*items, no_update: bool = False, config: Config = None, **kwargs):
             else:
                 t_ += f"; keys: {list(data.keys()) if isinstance(data, dict) else 'N/A'}"
             logger.error(f"[writeSQLA]{_c(_RED, t_, config)}")
+    if commit:
+        conn.commit()
+
+
+def vacuum(conn: sqlite3.Connection):
+    """执行VACUUM;"""
+    if conn.in_transaction:
+        conn.commit()
+    conn.execute("VACUUM;")

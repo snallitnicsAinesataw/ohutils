@@ -217,15 +217,15 @@ def me(chat_token: str, config: Config = None) -> dict:
 @startEnd
 def getChats(config: Config = None) -> dict:
     """获取聊天室消息和公告。
-    在config.alwaysUseToken=True时，会发送请求以获得chat_token。"""
+    在config.forceToken=True时，会发送请求以获得chat_token。"""
     if config is None:
         config = getGlobalConfig()
     url = f"https://{config.chatAPIBase}api/rooms/main/messages?limit={config.msgPerReq}"
     chat_token = None
-    if config.alwaysUseToken:
+    if config.forceToken:
         chat_token = getChatToken(config)
     return _request('get', 'json', 'getChats', url, config=config, is_chat=True,
-                    chat_token=chat_token if config.alwaysUseToken else None)['data']
+                    chat_token=chat_token if config.forceToken else None)['data']
 
 
 def connectChat(room: str = 'main', config: Config = None, *, threaded: bool = True, beat_interval: int = 30,

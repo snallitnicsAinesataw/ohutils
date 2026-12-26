@@ -13,6 +13,8 @@ from ._dur import checkDurI
 import mimetypes
 from urllib.parse import quote
 from dataclasses import asdict
+import queue
+from concurrent.futures import ThreadPoolExecutor
 
 
 @startEnd
@@ -151,9 +153,10 @@ def downloadVideo(vid: int, config: Config = None):
     video = getVideoDetail(vid, config)
 
     pub_ts = parseTime(video["time"]) if video.get("time") else DEFAULT_TS
+    dur = int(video['duration'])
     fn = _format(config.videoName,
-                 vid='ov%i' % video['vid'], uid=video['uid'], dur=video['duration'], durf=_fn_2hms(video['duration']),
-                 pubts=pub_ts, pubftime=_fn_formatTime(pub_ts))
+                       vid='ov%i' % int(video['vid']), uid=int(video['uid']), dur=dur, durf=_fn_2hms(dur),
+                       pubts=pub_ts, pubftime=_fn_formatTime(pub_ts))
     temp_fn = _temp_name(fn)
     fp = os.path.join(config.videoPath, temp_fn)
     fp_new = os.path.join(config.videoPath, fn)
@@ -314,3 +317,51 @@ def publishDraft(config: Config = None) -> dict:
         config = getGlobalConfig()
     return _request('post', 'json', 'publishDraft', f"https://{config.APIBase}api/video/draft/publish/",
                     config=config, data={"token": config.token}, is_long=True)['data']
+
+
+def downloadVideoP(vid, threads: int = 4, config: Config = None):
+    """并行下载指定vid的视频。
+    问题：当前(2026/12/27)，速度和单线程差不多。不知为何。"""
+    if config is None:
+        config = getGlobalConfig()
+    video = getVideoDetail(vid, config)
+    pub_ts = parseTime(video["time"]) if video.get("time") else DEFAULT_TS
+    dur = int(video['duration'])
+    final_fn = _format(config.videoName,
+                 vid='ov%i' % int(video['vid']), uid=int(video['uid']), dur=dur, durf=_fn_2hms(dur),
+                 pubts=pub_ts, pubftime=_fn_formatTime(pub_ts))
+    fp = os.path.join(config.videoPath, _temp_name(final_fn))
+    fp_new = os.path.join(config.videoPath, final_fn)
+
+    total = _request('head', 'header', 'downloadVideoP', video['video_url'], config=config, is_chat=True)['Content-Length']
+    total = int(total)
+    part_size = total // threads
+
+    def download_part(arg):
+        i, tfp = arg
+        start = i * part_size
+        end = total - 1 if i == threads - 1 else (i + 1) * part_size - 1
+        extra = {'Range': f'bytes={start}-{end}'}
+        logger.info(f'[downloadVideoP/T-{i}]assigned range: {extra["Range"]}')
+        resp = _request('get', 'stream', f'downloadVideoP/T-{i}', video['video_url'],
+                        config=config, is_chat=True, is_long=True, stream=True, extra_header=extra)
+        with open(tfp, 'wb') as f:
+            for chunk in resp.iter_content(chunk_size=config.chunkSize):
+                f.write(chunk)
+
+    param = [(i, os.path.join(config.videoPath, _temp_name(f'dVP_pt{i}'))) for i in range(threads)]
+    try:
+        with ThreadPoolExecutor(max_workers=threads) as ex:
+            list(ex.map(download_part, param))
+        with open(fp, 'wb') as out:
+            for i in range(threads):
+                with open(param[i][1], 'rb') as p:
+                    out.write(p.read())
+                os.remove(param[i][1])
+        os.replace(fp, fp_new)
+        logger.info(f'[downloadVideoP]video downloaded: {fp_new}')
+    except Exception:
+        for _, tfp in param:
+            if os.path.exists(tfp):
+                os.remove(tfp)
+        raise
