@@ -40,6 +40,7 @@
     pin_limit_reached: `置顶数量已达上限`,
     not_root_comment: `仅允许置顶根评论`,
     system_error: `系统错误，请稍后重试`
+ - search.sensitive_warning.message
  - 
  - `salt=0x73616c74`
  - 

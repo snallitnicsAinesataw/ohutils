@@ -1,5 +1,6 @@
 # 常量
 _version = "0.10.0"
+_ver = (0, 10, 0)
 F_ENCRYPT_CONTENT = 1
 F_GORE = 2
 F_FORWARD_DIED = 4

@@ -183,13 +183,16 @@ class ChatClient(websocket.WebSocketApp):
         return unblockUser(uid, self._token, self._config)
 
     def getBlockUsers(self) -> list:
-        """获取已被拉黑的用户。"""
+        """获取已拉黑的用户。"""
         if self._guest:
             return []
         return getBlockUsers(self._token, self._config)
 
     def __repr__(self):
-        return f"<ChatClient(room '{self.room}')>"
+        if self.uid:
+            return f"<ChatClient(uid{self.uid} in room '{self.room}')>"
+        else:
+            return f"<ChatClient(room '{self.room}')>"
 
     def __str__(self):
         return self.__repr__()

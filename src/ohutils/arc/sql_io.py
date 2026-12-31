@@ -4,14 +4,14 @@ from typing import Union, Tuple, Generator
 from time import time
 from ..core.config import Config, getGlobalConfig
 from ..core.util import parseTime, _request, startEnd, BlogEntry, flattenComments, Comment, VideoEntry, Danmaku, logger, _c, _tag_factory
-from ..core._const import _RED, F_FORWARD_DIED, F_GORE
+from ..core._const import _RED, F_FORWARD_DIED, F_GORE, _ver
 from dataclasses import asdict, dataclass
 from enum import IntEnum
 from contextlib import contextmanager
 
 __all__ = ['user2DB', 'blog2DB', 'comments2DB', 'commentRaw2DB', 'following2DB', 'seiga2DB', 'collection2DB', 'video2DB',
            'media2DB', 'channel2DB', 'channelPin2DB', 'channelNotice2DB', 'channelSection2DB', 'danmaku2DB', 'auto2DB',
-           'loadTable', 'writeSQL', 'writeSQLA', 'readData', 'init']
+           'loadTable', 'writeSQL', 'writeSQLA', 'readData', 'init', 'vacuum']
 
 class _MT(IntEnum):
     # 因为记不住。
@@ -40,6 +40,7 @@ class _MT(IntEnum):
     VIDEO_STAFF = 22
     DANMAKU = 23
     CHANNEL_PIN = 24
+    INFO = 25
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,7 @@ _MAP = {
     mode TEXT, color_rgb INTEGER, font_size INTEGER, render INTEGER''', 'danmaku_id'),
     _MT.CHANNEL_PIN: ('oh_channel_pin_v1', '''pin_id INTEGER PRIMARY KEY NOT NULL, cid INTEGER, type TEXT,
     content_id INTEGER, sort_order INTEGER, arc_ts INTEGER''', 'pin_id'),
+    _MT.INFO: ('ohutils_info', 'major INTEGER, minor INTEGER, patch INTEGER', ''),
 }
 ##########################################################################################
 # {api_k: str -> tuple[db_k: str, factory: callable]}
@@ -193,11 +195,11 @@ _MAP_DANMAKU = {'danmaku_id': ('danmaku_id', None), 'text': ('text', None), 'tim
                 'render': ('render', lambda x: x if x else None)}
 _MAP_CHANNEL_PIN_API = {'pin_id': ('pin_id', int), 'type': ('type', None), 'content_id': ('content_id', int),
                     'sort_order': ('sort_order', int)}
+# _MT.INFO不需要map。
 #########################################################################################
 # map_type: int -> map: dict
 # sql_type集合是map_type集合的真子集。
 # 未做map：
-# (19, 'oh_channel_v1'), (20, 'oh_channel_section_v1'), (21, 'oh_channel_notice_v1')]
 # 各种2DB返回的是sql_type不是map_type。
 # 我服了我自己了，写出来一个奇丑的tuple[tuple[int, dict], tuple[int, list[dict]], tuple[int, list[dict]], tuple[int, list[dict]]]。
 # 最后还是改了。
@@ -262,7 +264,7 @@ def blog2DB(data: Union[dict, BlogEntry], **_) -> tuple[_SQLBatch, ...]:
 
 def commentRaw2DB(data: list[dict], from_id: int = 0, **_) -> tuple[_SQLBatch]:
     """不建议使用。
-    映射_get*CommentList(...)的字段至对应的数据表。会自动判断评论类型。
+    映射_get*CommentList(...)的字段至对应表。会自动判断评论类型。
     提供from_id: int以向表中存储评论所在的bid/sid字段。"""
     res = []
     id_ = _MT.UNKNOWN
@@ -288,7 +290,7 @@ def commentRaw2DB(data: list[dict], from_id: int = 0, **_) -> tuple[_SQLBatch]:
 
 
 def comments2DB(data: Union[list[Comment], Comment], from_id: int = 0, **_) -> tuple[_SQLBatch]:
-    """映射getAll*Comments(...)和Comment的字段至对应的数据表。
+    """映射getAll*Comments(...)和Comment的字段至对应表。
     提供from_id: int以向表中存储评论所在的bid/vid/sid字段。"""
     if isinstance(data, Comment):
         data = [data]
@@ -323,7 +325,7 @@ def comments2DB(data: Union[list[Comment], Comment], from_id: int = 0, **_) -> t
 
 
 def following2DB(data: list[dict], main_uid: int, **_) -> tuple[_SQLBatch]:
-    """映射关注的用户信息至数据表。需要提供main_uid (关注者uid)。
+    """映射关注的用户信息至表。需要提供main_uid (关注者uid)。
     data可以从ohutils.user_api.getAllFollowings(main_uid)获取。"""
     result = []
     for relation in data:
@@ -333,7 +335,7 @@ def following2DB(data: list[dict], main_uid: int, **_) -> tuple[_SQLBatch]:
 
 @startEnd
 def seiga2DB(data: dict, config: Config = None, **_) -> tuple[_SQLBatch, _SQLBatch, _SQLBatch, _SQLBatch]:
-    """映射getSeigaDetail(...)的字段至数据表。"""
+    """映射getSeigaDetail(...)的字段至表。"""
     sid = int(data['sid'])
     mapped = _process(data, _MT.SEIGA)  # 13
     mapped['arc_ts'] = int(time())
@@ -593,10 +595,13 @@ def init(config: Config = None):
     for t in tables:
         table_name, table_def, _ = t
         cur.execute(f'CREATE TABLE IF NOT EXISTS {table_name} ({table_def})')
+    cur.execute(f'DELETE FROM {_MAP[_MT.INFO][0]}')
+    cur.execute(f'INSERT INTO {_MAP[_MT.INFO][0]} VALUES {str(_ver)}')
+    conn.commit()
     conn.close()
 
 
-def writeSQLA(*items, update: bool = True, commit: bool = True, config: Config = None, conn: sqlite3.Connection, **kwargs):
+def writeSQLA(*items, conn: sqlite3.Connection, update: bool = True, commit: bool = True, config: Config = None, **kwargs):
     """批量写入数据库，自动判断类型。必须传递conn参数。
     !!来自不同动态、视频、静画的评论分开调用!!  (评论的from_id不同会混)
     commit=False时不会提交修改。

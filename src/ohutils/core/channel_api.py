@@ -110,7 +110,7 @@ def quitChannel(cid: int, config: Config = None) -> dict:
 
 @startEnd
 def followChannel(cid: int, config: Config = None):
-    """关注频道。需要token。"""
+    """订阅频道。需要token。"""
     if config is None:
         config = getGlobalConfig()
     url = f"https://{config.APIBase}api/channel/{cid}/follow"
